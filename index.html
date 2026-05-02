@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; user-select: none; }
+        .opt-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .opt-card:hover:not(.disabled) { transform: scale(1.01); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        .correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-white border-b sticky top-0 z-30 px-4 py-3 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 p-2 rounded-lg text-white">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <span class="font-bold text-slate-800 hidden sm:inline">Trắc Nghiệm</span>
+        </div>
+        <div id="mode-tag" class="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 uppercase tracking-wider">
+            
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl mx-auto w-full p-4">
+        
+        <!-- Welcome View -->
+        <div id="view-welcome" class="mt-10 bg-white rounded-3xl p-8 shadow-xl border border-slate-200 text-center fade-in">
+            <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-6">
+                <i class="fa-solid fa-star"></i>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Hệ Thống Ôn Tập</h1>
+            <p class="text-slate-500 mb-8">Tổng cộng <span class="font-bold text-blue-600">
+                101
+            </span> câu hỏi đã sẵn sàng.</p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                <div class="p-4 bg-slate-50 rounded-2xl border text-left">
+                    <span class="text-xs font-bold text-slate-400 uppercase"></span>
+                    <p class="font-semibold text-slate-700"></p>
+                </div>
+                <div class="p-4 bg-slate-50 rounded-2xl border text-left">
+                    <span class="text-xs font-bold text-slate-400 uppercase"></span>
+                    <p class="font-semibold text-slate-700"></p>
+                </div>
+            </div>
+
+            <button onclick="startQuiz('full')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-200 hover:bg-blue-700 transition active:scale-[0.98] flex items-center justify-center gap-3">
+                <i class="fa-solid fa-play"></i> BẮT ĐẦU ÔN TẬP
+            </button>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="view-quiz" class="hidden mt-4 pb-24 fade-in">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="progress-label" class="text-sm font-bold text-blue-600 tabular-nums">0%</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-6 bg-slate-50 border-b flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold">Câu <span id="q-number">1</span></span>
+                    </div>
+                    <button onclick="toggleMap()" class="text-blue-600 text-sm font-bold hover:underline">
+                        <i class="fa-solid fa-list-check mr-1"></i> Mục lục
+                    </button>
+                </div>
+                <div class="p-6 sm:p-10">
+                    <h2 id="q-text" class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug mb-8"></h2>
+                    <div id="options-container" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- Footer Controls -->
+            <div class="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-md border-t flex justify-between items-center z-40 max-w-4xl mx-auto sm:relative sm:bg-transparent sm:border-none sm:px-0">
+                <button onclick="prevQuestion()" id="btn-prev" class="px-6 py-3 bg-white border border-slate-200 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-30 transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <div class="text-center">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Đúng</div>
+                    <div class="text-lg font-black text-slate-800"><span id="live-score">0</span>/<span id="live-total">0</span></div>
+                </div>
+                <button onclick="nextQuestion()" id="btn-next" class="px-8 py-3 bg-blue-600 text-white rounded-2xl font-bold shadow-lg shadow-blue-100 hover:bg-blue-700 transition active:scale-95">
+                    Tiếp <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result View -->
+        <div id="view-result" class="hidden mt-10 bg-white rounded-3xl p-8 shadow-xl border border-slate-200 text-center fade-in">
+            <div id="res-emoji" class="text-7xl mb-4"></div>
+            <h2 class="text-3xl font-black text-slate-900 mb-2">Kết Quả</h2>
+            <p id="res-message" class="text-slate-500 mb-8 italic"></p>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-emerald-50 border border-emerald-100 p-5 rounded-2xl">
+                    <div class="text-xs font-bold text-emerald-600 uppercase mb-1">Đúng</div>
+                    <div id="res-correct" class="text-4xl font-black text-emerald-700">0</div>
+                </div>
+                <div class="bg-rose-50 border border-rose-100 p-5 rounded-2xl">
+                    <div class="text-xs font-bold text-rose-600 uppercase mb-1">Sai</div>
+                    <div id="res-wrong" class="text-4xl font-black text-rose-700">0</div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button id="btn-retry-wrong" onclick="startQuiz('retry')" class="w-full bg-orange-500 text-white py-4 rounded-2xl font-bold shadow-lg shadow-orange-100 hover:bg-orange-600 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i> ÔN LẠI CÁC CÂU SAI
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="goToMenu()" class="flex-1 bg-slate-100 text-slate-700 py-4 rounded-2xl font-bold hover:bg-slate-200 transition">
+                        Về Menu Chính
+                    </button>
+                    <button onclick="reviewAnswers()" class="flex-1 bg-white border-2 border-slate-200 text-slate-600 py-4 rounded-2xl font-bold hover:bg-slate-50 transition">
+                        Xem Lại Bài
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Map Modal -->
+    <div id="modal-map" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onclick="this.classList.add('hidden')">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <div class="p-6 border-b bg-slate-50 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800">Bản đồ câu hỏi</h3>
+                <button onclick="document.getElementById('modal-map').classList.add('hidden')" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="map-grid" class="p-6 overflow-y-auto grid grid-cols-5 sm:grid-cols-8 gap-2"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU ---
+        const RAW_DATABASE = `
+ 1. Nhà nước Việt Nam Dân chủ Cộng hòa là nhà nước công nông đầu tiên ở khu vực nào?
+*A. Đông Nam Á.
+B. Đông Á.
+C. Châu Á.
+D. Nam Á.
+2. Tên gọi "Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam" được sử dụng từ năm nào đến nay?
+A. 1945.
+B. 1954.
+*C. 1976.
+D. 2013.
+3. Quyền lực nhà nước Việt Nam được phân công cho các cơ quan thực hiện các quyền nào?
+A. Lập pháp và Hành pháp.
+B. Hành pháp và Tư pháp.
+*C. Lập pháp, hành pháp và tư pháp.
+D. Lập pháp, hành chính và xét xử.
+4. Lực lượng lãnh đạo Nhà nước và xã hội Việt Nam là tổ chức nào?
+A. Quốc hội.
+B. Chính phủ.
+*C. Đảng Cộng sản Việt Nam.
+D. Mặt trận Tổ quốc Việt Nam.
+5. Tính nhân dân của Nhà nước Việt Nam thể hiện ở việc
+*A. Nhà nước của Nhân dân, do Nhân dân, vì Nhân dân.
+B. Nhà nước chỉ phục vụ người lao động nghèo.
+C. Nhà nước không thu thuế của người dân.
+D. Nhà nước cho phép người dân tự do tuyệt đối.
+6. ………là nền dân chủ rộng rãi, toàn diện trong mọi lĩnh vực đời sống xã hội
+A. Dân chủ tư sản
+B. Dân chủ trực tiếp
+C. Dân chủ đại nghị
+*D. Dân chủ xã hội chủ nghĩa
+7. Việc thưởng tiền cho cá nhân có thành tích xuất sắc là áp dụng phương pháp nào?
+A. Phương pháp hành chính.
+*B. Phương pháp kinh tế.
+C. Phương pháp giáo dục.
+D. Phương pháp cưỡng chế.
+8. Một cơ quan thuế tổ chức cuộc họp giữa các phòng ban chuyên môn để bàn về việc triển khai quy trình thu thuế điện tử mới nhằm đảm bảo tính đồng bộ và hiệu quả. Hoạt động này thuộc hình thức quản lý nào?
+A. Ban hành văn bản quy phạm pháp luật.
+B. Hoạt động thông tin điều hành.
+*C. Hội nghị.
+D. Thanh tra và xử lý vi phạm.
+9. Cơ quan hành chính (hành pháp) nhà nước cao nhất của nước Cộng hòa xã hội chủ nghĩa Việt Nam là
+A. Đảng Cộng sản Việt Nam.
+B. Chủ tịch nước.
+C. Quốc hội.
+*D. Chính phủ.
+10. Theo Hiến pháp 2013, Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam là nhà nước pháp quyền xã hội chủ nghĩa của
+A. của giai cấp công nhân.
+B. của liên minh công - nông - trí thức.
+*C. của Nhân dân, do Nhân dân, vì Nhân dân.
+D. của Đảng Cộng sản Việt Nam.
+11. Người đứng đầu Nhà nước, thay mặt nước Cộng hòa xã hội chủ nghĩa Việt Nam về đối nội và đối ngoại là
+A. Tổng bí thư.
+*B. Chủ tịch nước.
+C. Chủ tịch Quốc hội.
+D. Thủ tướng Chính phủ.
+12. Theo Hiến pháp 2013, quyền lực Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thống nhất, có sự phân công, phối hợp, kiểm soát giữa các cơ quan nhà nước trong việc thực hiện các quyền nào sau đây?
+A. Lập pháp và Hành pháp.
+B. Hành pháp và Tư pháp.
+*C. Lập pháp, hành pháp và tư pháp.
+D. Lập pháp, hành chính và xét xử.
+13. Theo Hiến pháp Nước Cộng hòa xã hội chủ nghĩa Việt Nam, tất cả quyền lực nhà nước thuộc về
+A. Đảng Cộng sản Việt Nam.
+B. Chính phủ.
+*C. Nhân dân mà nền tảng là liên minh giữa giai cấp công nhân với giai cấp nông dân và đội ngũ trí thức.
+D. Uỷ ban Thường vụ Quốc hội.
+14. Công dân đủ bao nhiêu tuổi trở lên có quyền bầu cử Quốc hội, Hội đồng nhân dân?
+*A. 18 tuổi.
+B. 16 tuổi.
+C. 20 tuổi.
+D. 22 tuổi
+15. Chọn câu đúng
+A. Đảng Cộng sản Việt Nam là lực lượng lãnh đạo hệ thống chính trị, lực lượng lãnh đạo nhà nước và xã hội.
+B. Nhà nước Cộng hoà xã hội Chủ nghĩa Việt Nam là “cột trụ của hệ thống chính trị”, là “công cụ chủ yếu để thực hiện quyền làm chủ của nhân dân, là nhà nước pháp quyền của dân, do dân và vì dân”.
+C. Mặt trận Tổ quốc Việt Nam và các tổ chức chính trị - xã hội là cơ sở chính trị của chính quyền nhân dân, nơi thể hiện ý chí, nguyện vọng và tập hợp khối đại đoàn kết toàn dân.
+*D. Cả 3 đáp án còn lại trong câu này.
+16. Hình thức quản lý hành chính Nhà nước nào là chủ yếu trong các hình thức sau
+*A. Ban hành văn bản quy phạm pháp luật hành chính.
+B. Hội nghị.
+C. Ban hành văn bản áp dụng văn bản quy phạm pháp luật.
+D. Cả ba hình thức trong câu này.
+17. Đâu là công cụ quan trọng nhất để Nhà nước quản lý hành chính?
+*A. Pháp luật.
+B. Tiền tệ.
+C. Dư luận xã hội.
+D. Sức mạnh quân sự.
+18. Ở địa phương, cơ quan hành chính nhà nước nào trực tiếp thực hiện quản lý hành chính nhà nước?
+A. Hội đồng nhân dân
+*B. Ủy ban nhân dân
+C. Mặt trận Tổ quốc Việt Nam
+D. Sở Giáo dục và Đào tạo
+19. Chủ thể của quản lý hành chính nhà nước là ai?
+A. Tất cả công dân Việt Nam
+B. Các cơ quan lập pháp
+*C. Các cơ quan hành hành pháp
+D. Các tổ chức phi chính phủ
+20. Hoạt động của nền hành chính nước Cộng hòa xã hội chủ nghĩa Việt Nam không dựa vào nguyên tắc nào sau đây?
+*A. Nguyên tắc thủ trưởng quyết định.
+B. Nguyên tắc dựa vào dân, do dân và vì dân.
+C. Nguyên tắc kết hợp quản lý theo ngành với quản lý theo lãnh thổ.
+D. Nguyên tắc tập trung dân chủ.
+21. Điền vào chỗ trống Hội đồng nhân dân là cơ quan ......... ở địa phương, đại diện cho ý chí, nguyện vọng và quyền làm chủ của Nhân dân, do Nhân dân địa phương bầu ra, chịu trách nhiệm trước Nhân dân địa phương và cơ quan nhà nước cấp trên.
+A. hành chính nhà nước
+*B. quyền lực nhà nước
+C. lập pháp
+D. hành pháp
+22. Quản lý nhà nước về giáo dục nhằm đảm bảo tính chất nào của nền giáo dục?
+*A. Tính nhân dân, tính dân tộc, tính khoa học, tính hiện đại.
+B. Tính lợi nhuận cao nhất.
+C. Tính cạnh tranh giữa các vùng miền.
+D. Tính biệt lập với thế giới.
+23. Nhà nước thực hiện quản lý giáo dục thông qua
+A. Việc ép buộc mọi người phải đi du học.
+*B. Hệ thống luật pháp và các quy định về chuẩn kiến thức, kỹ năng.
+C. Việc cấm thành lập các trường tư thục.
+D. Việc miễn phí hoàn toàn mọi loại hình giáo dục.
+24. Theo Luật Giáo dục 2019, ai quy định về đánh giá kết quả học tập và rèn luyện của người học?
+A. Ban đại diện cha mẹ học sinh.
+*B. Cơ quan quản lý nhà nước về giáo dục.
+C. Hội khuyến học.
+D. Các tổ chức phi chính phủ.
+25. Trách nhiệm bảo đảm các điều kiện về đội ngũ nhà giáo tại địa phương thuộc về
+A. Bộ Giáo dục và Đào tạo.
+B. Hiệu trưởng nhà trường.
+*C. Ủy ban nhân dân các cấp.
+D. Các cơ sở đào tạo giáo viên
+26. Nội dung nào sau đây thuộc nhiệm vụ quản lý nhà nước về giáo dục của Ủy ban nhân dân các cấp tại địa phương?
+A. Quy định tiêu chuẩn chức danh người đứng đầu cơ quan chuyên môn thuộc UBND cấp tỉnh
+*B. Bảo đảm các điều kiện về đội ngũ nhà giáo và tài chính cho trường công lập trên địa bàn
+C. Ban hành điều lệ nhà trường phổ thông
+D. Quy định khung trình độ quốc gia
+27. Điểm khác biệt cơ bản giữa công chức và viên chức là gì?
+A. Công chức làm việc theo chế độ hợp đồng.
+B. Viên chức có thể bị sa thải mà không cần lý do.
+*C. Công chức được tuyển dụng vào biên chế, còn viên chức làm việc theo chế độ hợp đồng làm việc.
+D. Viên chức có thể bổ nhiệm vào vị trí lãnh đạo.
+28. Khi muốn áp dụng đại trà một chính sách giáo dục mới đã thí điểm thành công và có ảnh hưởng đến quyền học tập của công dân cả nước, Chính phủ phải trình cơ quan nào?
+A. Hội đồng nhân dân cấp tỉnh
+*B. Ủy ban Thường vụ Quốc hội
+C. Mặt trận Tổ quốc Việt Nam
+D. Bộ Giáo dục và Đào tạo
+29. Đối tượng nào được bầu cử, phê chuẩn, bổ nhiệm hoặc chỉ định giữ chức vụ, chức danh theo nhiệm kỳ trong cơ quan của Đảng Cộng sản Việt Nam, Nhà nước, Mặt trận Tổ quốc Việt Nam, các tổ chức chính trị - xã hội ở trung ương, ở cấp tỉnh, ở cấp xã, trong biên chế và hưởng lương từ ngân sách nhà nước.?
+*A. Cán bộ.
+B. Công chức.
+C. Viên chức.
+D. Người lao động.
+30. Công chức là công dân Việt Nam được tuyển dụng vào vị trí việc làm và hưởng lương từ nguồn nào?
+*A. Ngân sách nhà nước.
+B. Quỹ lương của đơn vị sự nghiệp.
+C. Doanh thu của đơn vị.
+D. Đóng góp của nhân dân.
+31. Khi vi phạm kỷ luật, công chức có thể bị áp dụng hình thức nào sau đây?
+A. Khiển trách, cảnh cáo
+B. Cách chức
+C. Buộc thôi việc
+*D. Tất cả các đáp án.
+32. Công chức là công dân Việt Nam được tuyển dụng vào vị trí việc làm và hưởng lương từ nguồn nào?
+*A. Ngân sách nhà nước.
+B. Quỹ lương của đơn vị sự nghiệp.
+C. Doanh thu của đơn vị.
+D. Đóng góp của nhân dân.
+33. Mục tiêu đến năm 2030, phấn đấu bao nhiêu % trường phổ thông đạt chuẩn quốc gia?
+A. 70%.
+B. 80%.
+C. 90%.
+*D. 100%.
+34. Viên chức là công dân Việt Nam, được tuyển dụng theo vị trí việc làm, làm việc tại
+A. cơ quan của Mặt trận Tổ quốc Việt Nam, các tổ chức chính trị - xã hội ở trung ương, ở cấp tỉnh, ở cấp xã;
+B. cơ quan, đơn vị thuộc Quân đội nhân dân mà không phải là sĩ quan, quân nhân chuyên nghiệp, công nhân, viên chức quốc phòng; trong cơ quan, đơn vị thuộc Công an nhân dân mà không phải là sĩ quan, hạ sĩ quan, chiến sĩ phục vụ theo chế độ chuyên nghiệp, công nhân công an;
+*C. đơn vị sự nghiệp công lập theo chế độ hợp đồng làm việc;
+D. cơ quan của Đảng Cộng sản Việt Nam, Nhà nước ở trung ương, ở cấp tỉnh, ở cấp xã.
+35. Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo đặt mục tiêu đến năm 2030, có ít nhất bao nhiêu % trường phổ thông đạt chuẩn quốc gia?
+A. 70%.
+B. 80%.
+C. 90%.
+*D. 100%.
+36. Chỉ số giáo dục đóng góp vào chỉ số phát triển con người (HDI) năm 2030 đạt bao nhiêu?
+A. Trên 0,8.
+*B. Trên 0,85.
+C. Trên 0,9.
+D. Đứng đầu ASEAN.
+37. Theo Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo thì đặt mục tiêu bao nhiêu % học sinh trong độ tuổi hoàn thành chương trình THPT và tương đương vào năm 2030?
+A. 80%.
+B. 85%.
+*C. 90%.
+D. 95%.
+38. Điền vào chỗ trống Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo đặt mục tiêu đến năm 2030, hoàn thành phổ cập giáo dục mầm non cho trẻ em từ 3 đến 5 tuổi và giáo dục bắt buộc hết ……
+A. Tiểu học
+*B. Trung học cơ sở
+C. Trung học phổ thông
+D. Trung học nghề
+39. Điền vào chỗ trống Nhà nước ......(1)...... cho việc bố trí ngân sách giáo dục, bảo đảm ngân sách nhà nước chi cho giáo dục, đào tạo tối thiểu là ......(2)...... tổng chi ngân sách nhà nước.
+A. (1) coi trọng; (2) 20%
+B. (1) ưu tiên; (2) 20%
+*C. (1) ưu tiên hàng đầu; (2) 20%
+D. (1) ưu tiên hàng đầu; (2) 25%
+40. Đến năm 2030, có bao nhiêu % cơ sở giáo dục đại học đạt chuẩn quốc gia?
+A. 70%.
+B. 80%.
+C. 90%.
+*D. 100%
+41. Theo Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo thì tầm nhìn đến năm 2045, giáo dục Việt Nam phấn đấu đạt trình độ như thế nào?
+*A. Đạt trình độ tiên tiến của thế giới.
+B. Đứng đầu thế giới về chỉ số giáo dục STEM.
+C. Đạt trình độ tiên tiến của khu vực châu Á.
+D. Đạt trình độ tiên tiến của khu vực Đông Nam Á.
+42. Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo đặt ra tầm nhìn đến năm 2045, Việt Nam có hệ thống giáo dục quốc dân hiện đại, công bằng và chất lượng, đứng vào nhóm….
+A. 5 quốc gia hàng đầu thế giới.
+B. 20 quốc gia hàng đầu thế giới.
+*C. 50 quốc gia hàng đầu thế giới.
+D. 100 quốc gia hàng đầu thế giới.
+43. Điền vào chỗ trống Nghị quyết 71-NQ/TW, ngày 22/8/2025 của Bộ Chính trị về đột phá phát triển giáo dục và đào tạo đặt mục tiêu phấn đấu có ít nhất ....... cơ sở giáo dục đại học của Việt Nam được xếp hạng trong số 500 trường đại học tốt nhất thế giới vào năm 2030.
+*A. 05
+B. 10
+C. 20
+D. 02
+44. Điền vào chỗ trống Mục tiêu giáo dục nhằm phát triển toàn diện con người Việt Nam có ......(1)......, tri thức, văn hóa, sức khỏe, thẩm mỹ và nghề nghiệp; có phẩm chất, năng lực và ý thức công dân; có lòng yêu nước, tinh thần dân tộc, trung thành với lý tưởng độc lập dân tộc và chủ nghĩa xã hội; phát huy tiềm năng, khả năng sáng tạo của mỗi cá nhân; nâng cao dân trí, ......(2)......, bồi dưỡng nhân tài, đáp ứng yêu cầu của sự nghiệp xây dựng, bảo vệ Tổ quốc và hội nhập quốc tế.
+*A. (1) đạo đức; (2) phát triển nguồn nhân lực
+B. (1) phẩm chất; (2) phát triển nguồn nhân lực
+C. (1) đạo đức; (2) phát triển năng lực con người
+D. (1) phẩm chất; (2) phát triển năng lực con người
+45. Điền vào chỗ trống Theo Luật Giáo dục 2019, đầu tư cho giáo dục là đầu tư ......(1)...... và ngân sách nhà nước giữ vai trò ......(2)...... trong tổng nguồn lực đầu tư cho giáo dục.
+A. (1) phi lợi nhuận; (2) quan trọng
+B. (1) phát triển; (2) quan trọng
+C. (1) phi lợi nhuận; (2) chủ đạo
+*D. (1) phát triển; (2) chủ đạo
+46. Để đạt được chỉ số HDI về giáo dục trên 0,85 vào năm 2035, Nhà nước cần chú trọng giải quyết vấn đề .................... chất lượng giáo dục giữa các vùng miền và các nhóm đối tượng xã hội.
+A. Duy trì sự khác biệt về
+*B. Thu hẹp khoảng cách
+C. Tập trung hóa nguồn lực
+D. Xã hội hóa hoàn toàn
+47. Việc phấn đấu đưa ít nhất 05 cơ sở giáo dục đại học vào Top 100 thế giới vào năm 2045 đòi hỏi các trường này phải thực hiện đột phá trong .................... và chuyển giao công nghệ.
+A. Xây dựng khuôn viên trường học xanh.
+*B. Nghiên cứu khoa học trình độ quốc tế.
+C. Tăng mức thu học phí hàng năm.
+D. Quảng bá hình ảnh trên mạng xã hội.
+48. Việc ban hành Luật Giáo dục nhằm tạo ra 'hành lang pháp lý thống nhất' có ý nghĩa gì?
+*A. Để tổ chức, quản lý và thực hiện các hoạt động giáo dục một cách đồng bộ
+B. Để loại bỏ hoàn toàn các cơ sở giáo dục dân lập
+C. Để mỗi trường tự đưa ra luật riêng không cần tuân thủ Nhà nước
+D. Để Nhà nước dễ dàng cắt giảm ngân sách giáo dục
+49. Điền vào chỗ trống Một trong những nguyên lý của nền giáo dục Việt Nam là giáo dục nhà trường kết hợp với ......
+A. giáo dục xã hội và giáo dục cá biệt.
+B. giáo dục xã hội và giáo dục cá nhân.
+*C. giáo dục gia đình và giáo dục xã hội.
+D. giáo dục gia đình và giáo dục cá nhân.
+50. Giáo dục phổ thông được chia thành hai giai đoạn nào sau đây?
+A. Giai đoạn hình thành nhân cách và giai đoạn phát triển kỹ năng.
+B. Giai đoạn giáo dục bắt buộc và giai đoạn giáo dục tự nguyện.
+C. Giai đoạn giáo dục tiểu học và giai đoạn giáo dục trung học.
+*D. Giai đoạn giáo dục cơ bản và giai đoạn giáo dục định hướng nghề nghiệp.
+51. Mục tiêu cụ thể 'Bảo đảm cho học sinh có học vấn phổ thông nền tảng' thuộc về cấp học nào?
+A. Giáo dục trung học phổ thông
+*B. Giáo dục trung học cơ sở
+C. Giáo dục tiểu học
+D. Giáo dục mầm non
+52. Theo quy định, cấp học Trung học cơ sở được thực hiện trong bao nhiêu năm học?
+A. 03 năm học
+B. 02 năm học
+C. 05 năm học
+*D. 04 năm học
+53. Giáo dục trung học phổ thông nhằm
+A. trang bị kiến thức công dân;
+B. bảo đảm cho học sinh củng cố, phát triển kết quả của giáo dục trung học cơ sở, hoàn thiện học vấn phổ thông và có hiểu biết thông thường về kỹ thuật, hướng nghiệp;
+C. có điều kiện phát huy năng lực cá nhân để lựa chọn hướng phát triển, tiếp tục học chương trình giáo dục đại học, giáo dục nghề nghiệp hoặc tham gia lao động, xây dựng và bảo vệ Tổ quốc;
+*D. Cả 3 đáp án khác trong câu này.
+54. Chuẩn nghề nghiệp nhà giáo được sử dụng nhằm mục đích gì?
+A. Để công khai thu nhập của nhà giáo
+B. Chỉ dùng để xếp hạng thi đua cuối năm
+*C. Tuyển dụng, đánh giá, đào tạo và bồi dưỡng nhà giáo
+D. Để thay thế bằng cử nhân
+55. Hành vi nào sau đây bị cấm đối với các tổ chức, cá nhân khi đối xử với nhà giáo?
+A. Yêu cầu nhà giáo thực hiện đúng chương trình giáo dục
+*B. Đăng tải thông tin quy kết trách nhiệm nhà giáo khi chưa có kết luận chính thức
+C. Kiểm tra dự giờ đột xuất
+D. Tổ chức các hoạt động tôn vinh nhà giáo
+56. Theo Luật Nhà giáo, lực lượng nào được xác định là nòng cốt của ngành giáo dục?
+*A. Nhà giáo
+B. Cha mẹ học sinh
+C. Người học
+D. Cán bộ quản lý giáo dục
+57. Theo Điều lệ, trường trung học được tổ chức theo những loại hình nào?
+A. Chỉ có loại hình công lập.
+B. Công lập, tư thục và dân lập.
+C. Công lập, tư thục và trường có vốn đầu tư nước ngoài.
+*D. Công lập và tư thục.
+58. Theo Điều lệ, Trường trung học có đặc điểm nào sau đây về mặt pháp lý?
+A. Là đơn vị sự nghiệp không có tư cách pháp nhân.
+*B. Có tư cách pháp nhân, có tài khoản và con dấu riêng.
+C. Hoạt động phụ thuộc hoàn toàn vào ngân sách của Ủy ban nhân dân xã.
+D. Là cơ quan hành chính nhà nước, có con dấu hình quốc huy
+59. Theo Điều lệ, trường trung học được tổ chức theo những loại hình nào?
+A. Chỉ có loại hình công lập.
+B. Công lập, tư thục và dân lập.
+C. Công lập, tư thục và trường có vốn đầu tư nước ngoài.
+*D. Công lập và tư thục.
+60. Người chịu trách nhiệm quản lý, điều hành các hoạt động của nhà trường là ai?
+*A. Hiệu trưởng.
+B. Tổ chức Đảng trong Nhà trường.
+C. Hội đồng trường.
+D. Các tổ chức đoàn thể.
+61. Theo quy định hiện nay, trường trung học phổ thông do ai quyết định thành lập hoặc cho phép thành lập?
+A. Chủ tịch Uỷ ban nhân dân cấp xã.
+B. Giám đốc Sở Giáo dục và Đào tạo.
+*C. Chủ tịch Uỷ ban nhân dân cấp tỉnh.
+D. Bộ trưởng Bộ Giáo dục và Đào tạo
+62. Theo Điều lệ, trường trung học thực hiện chương trình giáo dục phổ thông do ai ban hành?
+A. Hiệu trưởng nhà trường.
+B. Giám đốc Sở Giáo dục và Đào tạo.
+*C. Bộ trưởng Bộ Giáo dục và Đào tạo.
+D. Chính phủ.
+63. Trình độ chuẩn được đào tạo của giáo viên được quy định như sau
+A. Có bằng tốt nghiệp trung cấp sư phạm trở lên đối với giáo viên mầm non và tiểu học; có bằng tốt nghiệp cao đẳng sư phạm trở lên đối với giáo viên trung học cơ sở; có bằng cử nhân thuộc ngành đào tạo giáo viên trở lên đối với giáo viên trung học phổ thông.
+B. Có bằng tốt nghiệp cao đẳng sư phạm trở lên đối với giáo viên mầm non và tiểu học;
+có bằng cử nhân thuộc ngành đào tạo giáo viên trở lên đối với giáo viên trung học cơ sở và trung học phổ thông.
+*C. Có bằng tốt nghiệp cao đẳng sư phạm trở lên đối với giáo viên mầm non; có bằng cử nhân thuộc ngành đào tạo giáo viên trở lên đối với giáo viên tiểu học, trung học cơ sở, trung học phổ thông.
+D. Có bằng cử nhân thuộc ngành đào tạo giáo viên trở lên đối với giáo viên mầm non, tiểu học, trung học cơ sở và trung học phổ thông.
+64. Giáo viên trong cơ sở giáo dục công lập có quyền được hưởng mức lương, phụ cấp và chế độ ưu đãi theo quy định của ai?
+*A. Chính phủ.
+B. Hiệu trưởng nhà trường.
+C. Hội đồng trường.
+D. Sở Giáo dục và Đào tạo.
+65. Mỗi lớp học ở cấp THCS và THPT có không quá bao nhiêu học sinh?
+A. 50 học sinh.
+*B. 45 học sinh.
+C. 35 học sinh.
+D. 40 học sinh.
+66. Theo Điều lệ, trường trung học thực hiện chương trình giáo dục phổ thông do ai ban hành?
+A. Hiệu trưởng nhà trường.
+B. Giám đốc Sở Giáo dục và Đào tạo.
+*C. Bộ trưởng Bộ Giáo dục và Đào tạo.
+D. Chính phủ.
+67. Thành phần của Hội đồng trường trung học tư thục bao gồm đại diện của đối tượng nào sau đây?
+A. Gồm cả đại diện chính quyền địa phương, Ban đại diện cha mẹ học sinh và học sinh.
+B. Đại diện tất cả các cơ quan ban ngành tại địa phương.
+*C. Chủ đầu tư và cổ đông.
+D. Chỉ gồm giáo viên và nhân viên nhà trường.
+68. Giáo viên trong nhà trường công lập có quyền được hưởng mức lương, phụ cấp và chế độ ưu đãi theo quy định của ai?
+*A. Chính phủ.
+B. Hiệu trưởng nhà trường.
+C. Hội đồng trường.
+D. Sở Giáo dục và Đào tạo.
+69. Học sinh có quyền được hưởng những chính sách gì khi học tập tại trường trung học?
+A. Được miễn hoàn toàn mọi chi phí sinh hoạt.
+B. Được nhà trường cung cấp toàn bộ sách giáo khoa miễn phí.
+*C. Hưởng chính sách học bổng và trợ cấp xã hội theo quy định.
+D. Hưởng lương hàng tháng nếu là học sinh giỏi.
+70. Hành vi nào sau đây học sinh KHÔNG được làm đối với giáo viên?
+A. Yêu cầu giáo viên giải thích lại bài chưa hiểu.
+*B. Xúc phạm nhân phẩm, danh dự, xâm phạm thân thể giáo viên.
+C. Tranh luận về nội dung bài học.
+D. Góp ý về phương pháp giảng dạy thông qua hộp thư góp ý.
+71. Giáo viên chủ nhiệm có thêm quyền hạn nào so với giáo viên bộ môn?
+A. Được quyền tự ý cho học sinh nghỉ học vô thời hạn.
+B. Được quyết định điểm số của tất cả các môn cho học sinh.
+C. Được miễn toàn bộ các giờ dạy trên lớp.
+*D. Được dự các giờ học, hoạt động giáo dục khác của học sinh lớp mình chủ nhiệm.
+72. Các môn học như Giáo dục thể chất, Nghệ thuật, Âm nhạc, Mĩ thuật được đánh giá bằng hình thức nào?
+A. Đánh giá bằng nhận xét kết hợp với điểm số.
+B. Đánh giá bằng điểm số theo thang điểm 10.
+*C. Đánh giá bằng nhận xét theo 02 mức Đạt, Chưa đạt.
+D. Đánh giá bằng nhận xét theo 04 mức Tốt, Khá, Đạt, Chưa đạt.
+73. Kết quả rèn luyện của học sinh trong từng học kì và cả năm học được đánh giá theo các mức nào?
+A. Đạt, Chưa đạt.
+*B. Tốt, Khá, Đạt, Chưa đạt.
+C. Tốt, Khá, Trung bình, Yếu, Kém.
+D. Giỏi, Khá, Trung bình, Yếu.
+74. Người học không phải thực hiện nhiệm vụ nào sau đây
+A. Góp phần xây dựng, bảo vệ và phát huy truyền thống của cơ sở giáo dục.
+B. Học tập, rèn luyện theo chương trình, kế hoạch giáo dục, quy tắc ứng xử của cơ sở giáo dục.
+C. Tham gia lao động và hoạt động xã hội, hoạt động bảo vệ môi trường phù hợp với lứa tuổi, sức khỏe và năng lực.
+*D. Đóng góp xây dựng tài sản của cơ sở giáo dục.
+75. Hành vi nào sau đây học sinh KHÔNG được làm đối với giáo viên?
+A. Yêu cầu giáo viên giải thích lại bài chưa hiểu.
+*B. Xúc phạm nhân phẩm, danh dự, xâm phạm thân thể giáo viên.
+C. Tranh luận về nội dung bài học.
+D. Góp ý về phương pháp giảng dạy thông qua hộp thư góp ý.
+76. Giáo viên làm công tác chủ nhiệm không có quyền nào sau đây?
+A. Được dự các giờ học, hoạt động giáo dục khác của học sinh lớp mình chủ nhiệm.
+B. Được dự các cuộc họp của hội đồng thi đua khen thưởng và các hội đồng khác khi
+giải quyết những vấn đề có liên quan đến học sinh của lớp mình chủ nhiệm.
+*C. Được quyền cho phép cá nhân học sinh nghỉ học liên tục không quá 15 ngày.
+D. Được giảm giờ lên lớp hàng tuần theo quy định.
+77. Các môn học như Giáo dục thể chất, Nghệ thuật, Âm nhạc, Mĩ thuật được đánh giá bằng hình thức nào?
+A. Đánh giá bằng nhận xét kết hợp với điểm số.
+B. Đánh giá bằng điểm số theo thang điểm 10.
+*C. Đánh giá bằng nhận xét theo 02 mức Đạt, Chưa đạt.
+D. Đánh giá bằng nhận xét theo 04 mức Tốt, Khá, Đạt, Chưa đạt.
+78. Kết quả rèn luyện của học sinh trong từng học kì và cả năm học được đánh giá theo các mức nào?
+A. Đạt, Chưa đạt.
+*B. Tốt, Khá, Đạt, Chưa đạt.
+C. Tốt, Khá, Trung bình, Yếu, Kém.
+D. Giỏi, Khá, Trung bình, Yếu.
+79. Để đạt mức học tập 'Tốt', học sinh cần có ít nhất bao nhiêu môn học đạt điểm trung bình (DTBmhkhoặc DTBmcn) từ 8,0 trở lên?
+A. Tất cả các môn.
+*B. 06 môn.
+C. 08 môn.
+D. 05 môn.
+80. Học sinh nghỉ học bao nhiêu buổi (nghỉ có phép hoặc không phép) trong một năm học thì không được lên lớp?
+A. Quá 30 buổi.
+B. Quá 60 buổi.
+*C. Quá 45 buổi.
+D. Quá 15 buổi.
+81. Danh hiệu 'Học sinh Xuất sắc' được trao cho học sinh đạt mức rèn luyện Tốt, học tập Tốt và có thêm điều kiện gì?
+A. Có ít nhất một giải thưởng trong kỳ thi học sinh giỏi cấp tỉnh trở lên.
+B. Điểm trung bình tất cả các môn học đạt từ 9,5 trở lên.
+C. Đạt điểm 10 tuyệt đối ở tất cả các bài kiểm tra cuối kì.
+*D. Có ít nhất 06 môn học đạt DTBmcntừ 9,0 trở lên.
+82. Hiện nay, bằng nào sau đây không có trong văn bằng của hệ thống giáo dục quốc dân?
+A. Bằng tốt nghiệp trung học cơ sở.
+*B. Bằng tốt nghiệp trung học nghề.
+C. Bằng tốt nghiệp trung học phổ thông.
+D. Bằng tiến sĩ.
+83. Trách nhiệm phê duyệt việc sửa chữa điểm, sửa chữa mức đánh giá của giáo viên thuộc về ai?
+A. Trưởng phòng văn hoá – xã hội cấp xã.
+B. Giáo viên chủ nhiệm.
+C. Hội đồng sư phạm nhà trường.
+*D. Hiệu trưởng nhà trường.
+84. Để đạt mức học tập 'Tốt', học sinh cần có ít nhất bao nhiêu môn học đạt điểm trung bình (DTBmhkhoặc DTBmcn) từ 8,0 trở lên?
+A. Tất cả các môn.
+*B. 06 môn.
+C. 08 môn.
+D. 05 môn.
+85. Học sinh nghỉ học bao nhiêu buổi (nghỉ có phép hoặc không phép) trong một năm học thì không được lên lớp?
+A. Quá 30 buổi.
+B. Quá 60 buổi.
+*C. Quá 45 buổi.
+D. Quá 15 buổi.
+86. Danh hiệu 'Học sinh Xuất sắc' được trao cho học sinh đạt mức rèn luyện Tốt, học tập Tốt và có thêm điều kiện gì?
+A. Có ít nhất một giải thưởng trong kỳ thi học sinh giỏi cấp tỉnh trở lên.
+B. Điểm trung bình tất cả các môn học đạt từ 9,5 trở lên.
+C. Đạt điểm 10 tuyệt đối ở tất cả các bài kiểm tra cuối kì.
+*D. Có ít nhất 06 môn học đạt DTBmcntừ 9,0 trở lên.
+87. Ai là người có thẩm quyền quyết định cho phép học sinh được miễn học phần thực hành môn Giáo dục thể chất?
+*A. Hiệu trưởng nhà trường.
+B. Trạm y tế xã, phường nơi học sinh cư trú.
+C. Giáo viên chủ nhiệm lớp.
+D. Giáo viên bộ môn Giáo dục thể chất.
+88. Trong mỗi học kì, mỗi môn học đánh giá bằng nhận xét kết hợp điểm số có bao nhiêu điểm đánh giá định kì?
+A. Tùy thuộc vào quyết định của giáo viên bộ môn.
+*B. 01 điểm giữa kì và 01 điểm cuối kì.
+C. Chỉ có 01 điểm cuối kì duy nhất.
+D. 02 điểm giữa kì và 01 điểm cuối kì. 
+89. Việc phấn đấu đưa ít nhất 05 cơ sở giáo dục đại học vào Top 100 thế giới vào năm 2045 đòi hỏi các trường này phải thực hiện đột phá trong .................... và chuyển giao công nghệ.
+A. Xây dựng khuôn viên trường học xanh.
+*B. Nghiên cứu khoa học trình độ quốc tế.
+C. Tăng mức thu học phí hàng năm.
+D. Quảng bá hình ảnh trên mạng xã hội.
+90. Để đạt được chỉ số HDI về giáo dục trên 0,85 vào năm 2035, Nhà nước cần chú trọng giải quyết vấn đề .................... chất lượng giáo dục giữa các vùng miền và các nhóm đối tượng xã hội.
+A. Duy trì sự khác biệt về
+*B. Thu hẹp khoảng cách
+C. Tập trung hóa nguồn lực
+D. Xã hội hóa hoàn toàn
+91. Điều kiện để một học sinh được vào học lớp sáu là gì?
+A. Phải trải qua kỳ thi tuyển sinh của Bộ Giáo dục và Đào tạo
+B. Phải có chứng chỉ ngoại ngữ quốc tế
+C. Chỉ cần đủ 11 tuổi tính theo năm
+*D. Phải hoàn thành chương trình tiểu học
+92. Điền vào chỗ trống Hoạt động giáo dục được thực hiện theo nguyên lý học đi đôi với hành, lý luận gắn liền với ......(1)......, giáo dục nhà trường kết hợp với giáo dục gia đình và ......(2)......
+A. (1) thực tiễn; (2) giáo dục cá nhân
+B. (1) thực hành; (2) giáo dục xã hội
+*C. (1) thực tiễn; (2) giáo dục xã hội
+D. (1) thực tiễn; (2) giáo dục pháp luật
+93. Điền vào chỗ trống Theo Luật Giáo dục 2019, chương trình giáo dục thể hiện ......(1)......; quy định chuẩn kiến thức, kỹ năng, yêu cầu cần đạt về phẩm chất và năng lực của người học; phạm vi và cấu trúc nội dung giáo dục; ......(2)...... và hình thức tổ chức hoạt động giáo dục; cách thức đánh giá kết quả giáo dục đối với các môn học ở mỗi lớp học, mỗi cấp học hoặc các môn học, mô-đun, ngành học đối với từng trình độ đào tạo.
+A. (1) chiến lược giáo dục; (2) nội dung cụ thể
+B. (1) mục tiêu giáo dục; (2) nội dung cụ thể
+C. (1) nội dung giáo dục; (2) phương pháp
+*D. (1) mục tiêu giáo dục; (2) phương pháp
+94. Điền vào chỗ trống Phương pháp giáo dục phổ thông phát huy tính ......(1)...... của học sinh; phù hợp với đặc trưng từng môn học, lớp học và đặc điểm đối tượng học sinh; bồi dưỡng phương pháp tự học, hứng thú học tập, kỹ năng hợp tác, khả năng tư duy độc lập; phát triển toàn diện phẩm chất và ......(2)...... của người học; tăng cường ứng dụng công nghệ thông tin và truyền thông vào quá trình giáo dục
+A. (1) cá biệt; (2) năng lực
+*B. (1) tích cực, tự giác, chủ động, sáng tạo; (2) năng lực
+C. (1) tích cực, tự giác, chủ động, sáng tạo; (2) trí tuệ
+D. (1) cá biệt; (2) trí tuệ
+95. Hoạt động nào sau đây của nhà giáo được thực hiện theo năm học hoặc khóa học?
+A. Hoạt động chuyên môn khác
+B. Nghiên cứu khoa học
+C. Phục vụ cộng đồng
+*D. Giảng dạy, giáo dục và học tập bồi dưỡng
+96. Theo quy định, nhà giáo bị nghiêm cấm thực hiện hành vi nào sau đây?
+*A. Ép buộc người học tham gia học thêm dưới mọi hình thức
+B. Thay đổi phương pháp giảng dạy sáng tạo
+C. Tham gia học tập nâng cao trình độ
+D. Khen thưởng người học có thành tích xuất sắc
+97. Trong lớp 11A, có một học sinh thường xuyên chậm hiểu và nghịch ngợm. Thầy Bình vì quá nóng giận đã yêu cầu học sinh này đứng ngoài hành lang suốt tiết học và nói những lời hạ thấp em trước lớp. Hành vi này vi phạm điều nào?
+A. Hoạt động chuyên môn khác của nhà giáo
+B. Quyền được bảo vệ danh dự của nhà giáo
+C. Không vi phạm vì đây là biện pháp giáo dục cần thiết
+*D. Nghĩa vụ tôn trọng, đối xử công bằng và bảo vệ quyền lợi học sinh
+98. Ngày 22/8/2025, Tổng Bí thư Tô Lâm đã ký ban hành Nghị quyết 71-NQ/TW của Bộ Chính trị về …… phát triển giáo dục và đào tạo.
+A. ưu tiên.
+B. tập trung.
+*C. đột phá.
+D. chú trọng.
+99. Chịu trách nhiệm quản lý, điều hành các hoạt động và chất lượng giáo dục của nhà trường công lập thuộc về
+A. Tổ chức Đảng Cộng sản Việt Nam trong nhà trường.
+B. Hội đồng sư phạm nhà trường.
+*C. Hiệu trưởng.
+D. Hội đồng trường.
+100. Ban hành chương trình giáo dục phổ thông sau khi được Hội đồng quốc gia thẩm định chương trình giáo dục phổ thông thẩm định thuộc thẩm quyền của
+A. Thủ tướng Chính phủ
+*B. Bộ trưởng Bộ Giáo dục và Đào tạo
+C. Giám đốc Sở Giáo dục và Đào tạo
+D. Chủ tịch Ủy ban nhân dân cấp tỉnh
+101. Ai là người có thẩm quyền bố trí thời gian nghỉ hằng năm cho giáo viên một cách hợp lý?
+*A. Hiệu trưởng nhà trường.
+B. Ban đại diện cha mẹ học sinh.
+C. Chủ tịch Ủy ban nhân dân cấp huyện.
+D. Trưởng phòng Giáo dục và Đào tạo
+        `;
+        let questions = [];
+        let currentQuiz = [];
+        let curIdx = 0;
+        let score = 0;
+        let isReviewMode = false;
+
+        // --- HÀM CHÍNH ---
+        function parse() {
+            const lines = RAW_DATABASE.trim().split('\n');
+            let q = null;
+            questions = [];
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+                if (/^\d+\./.test(line)) {
+                    if (q) questions.push(q);
+                    q = { text: line.replace(/^\d+\.\s*/, ''), options: [], userAns: null };
+                } else if (q) {
+                    const correct = line.startsWith('*');
+                    const text = line.replace(/^[\*\$]*[A-D]\.\s*/, '');
+                    q.options.push({ text, isCorrect: correct });
+                }
+            });
+            if (q) questions.push(q);
+        }
+
+        function shuffle(arr) {
+            return arr.sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(mode) {
+            if (mode === 'full') {
+                isReviewMode = false;
+                currentQuiz = questions.map(q => ({
+                    ...q,
+                    options: shuffle([...q.options]),
+                    userAns: null
+                }));
+                shuffle(currentQuiz);
+                document.getElementById('mode-tag').innerText = "Thi Toàn Bộ";
+                document.getElementById('mode-tag').className = "text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-600 uppercase tracking-wider";
+            } else if (mode === 'retry') {
+                isReviewMode = true;
+                const wrongs = currentQuiz.filter(q => q.userAns !== null && !q.options[q.userAns].isCorrect);
+                if (wrongs.length === 0) return;
+                currentQuiz = wrongs.map(q => ({
+                    ...q,
+                    options: shuffle([...q.options]),
+                    userAns: null
+                }));
+                shuffle(currentQuiz);
+                document.getElementById('mode-tag').innerText = "Ôn Câu Sai";
+                document.getElementById('mode-tag').className = "text-xs font-bold px-3 py-1 rounded-full bg-orange-100 text-orange-600 uppercase tracking-wider";
+            }
+
+            curIdx = 0; score = 0;
+            showView('view-quiz');
+            render();
+        }
+
+        // SỬA LỖI VỀ MENU: Không reload trang mà chỉ đổi View
+        function goToMenu() {
+            showView('view-welcome');
+            document.getElementById('mode-tag').innerText = "Sẵn sàng";
+            document.getElementById('mode-tag').className = "text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 uppercase tracking-wider";
+        }
+
+        function showView(id) {
+            ['view-welcome', 'view-quiz', 'view-result'].forEach(v => {
+                document.getElementById(v).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function render() {
+            const q = currentQuiz[curIdx];
+            document.getElementById('q-number').innerText = `${curIdx + 1}/${currentQuiz.length}`;
+            document.getElementById('q-text').innerText = q.text;
+            document.getElementById('live-score').innerText = score;
+            document.getElementById('live-total').innerText = currentQuiz.length;
+
+            const pct = (curIdx / currentQuiz.length) * 100;
+            document.getElementById('progress-bar').style.width = pct + '%';
+            document.getElementById('progress-label').innerText = Math.round(pct) + '%';
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('div');
+                btn.className = `opt-card p-4 sm:p-5 rounded-2xl border-2 cursor-pointer flex items-center gap-4 bg-white border-slate-100 shadow-sm font-medium text-slate-700`;
+                
+                if (q.userAns !== null) {
+                    btn.classList.add('disabled', 'cursor-default');
+                    if (opt.isCorrect) btn.classList.add('correct');
+                    else if (i === q.userAns) btn.classList.add('wrong');
+                    else btn.classList.add('opacity-40');
+                } else {
+                    btn.onclick = () => selectOption(i);
+                }
+
+                btn.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center font-bold text-slate-400 shrink-0">${String.fromCharCode(65+i)}</div>
+                    <div class="flex-1">${opt.text}</div>
+                    ${q.userAns !== null && opt.isCorrect ? '<i class="fa-solid fa-circle-check text-green-500"></i>' : ''}
+                    ${q.userAns !== null && i === q.userAns && !opt.isCorrect ? '<i class="fa-solid fa-circle-xmark text-red-500"></i>' : ''}
+                `;
+                container.appendChild(btn);
+            });
+
+            document.getElementById('btn-prev').disabled = curIdx === 0;
+            document.getElementById('btn-next').innerHTML = curIdx === currentQuiz.length - 1 ? 'Kết thúc <i class="fa-solid fa-flag-checkered ml-1"></i>' : 'Tiếp <i class="fa-solid fa-arrow-right ml-1"></i>';
+        }
+
+        function selectOption(idx) {
+            const q = currentQuiz[curIdx];
+            if (q.userAns !== null) return;
+            q.userAns = idx;
+            if (q.options[idx].isCorrect) score++;
+            render();
+            if(q.options[idx].isCorrect && curIdx < currentQuiz.length - 1) {
+                setTimeout(nextQuestion, 600);
+            }
+        }
+
+        function nextQuestion() {
+            if (curIdx < currentQuiz.length - 1) {
+                curIdx++;
+                render();
+            } else {
+                showResult();
+            }
+        }
+
+        function prevQuestion() {
+            if (curIdx > 0) {
+                curIdx--;
+                render();
+            }
+        }
+
+        function showResult() {
+            showView('view-result');
+            document.getElementById('res-correct').innerText = score;
+            document.getElementById('res-wrong').innerText = currentQuiz.length - score;
+            
+            const pct = score / currentQuiz.length;
+            const emoji = document.getElementById('res-emoji');
+            const msg = document.getElementById('res-message');
+            
+            if (pct === 1) { emoji.innerText = '🥇'; msg.innerText = "Tuyệt vời! Bạn không sai câu nào."; }
+            else if (pct > 0.8) { emoji.innerText = '🌟'; msg.innerText = "Rất tốt! Bạn đã nắm vững kiến thức."; }
+            else { emoji.innerText = '📖'; msg.innerText = "Hãy ôn tập lại các câu sai nhé."; }
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            if (score < currentQuiz.length) retryBtn.classList.remove('hidden');
+            else retryBtn.classList.add('hidden');
+        }
+
+        function toggleMap() {
+            const el = document.getElementById('modal-map');
+            const grid = document.getElementById('map-grid');
+            grid.innerHTML = '';
+            currentQuiz.forEach((q, i) => {
+                const b = document.createElement('button');
+                let cls = 'bg-slate-100 text-slate-400';
+                if (q.userAns !== null) {
+                    cls = q.options[q.userAns].isCorrect ? 'bg-green-500 text-white border-green-600' : 'bg-red-500 text-white border-red-600';
+                }
+                if (i === curIdx) cls += ' ring-2 ring-blue-600 ring-offset-1';
+                b.className = `h-10 rounded-lg text-xs font-bold border transition-all ${cls}`;
+                b.innerText = i + 1;
+                b.onclick = () => { curIdx = i; render(); el.classList.add('hidden'); };
+                grid.appendChild(b);
+            });
+            el.classList.remove('hidden');
+        }
+
+        function reviewAnswers() {
+            showView('view-quiz');
+            curIdx = 0;
+            render();
+        }
+
+        // Init
+        parse();
+    </script>
+</body>
+</html>
